@@ -1,0 +1,1719 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DeepSeek AI 对话</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --primary-color: #646cff;
+      --primary-hover: #535bf2;
+      --accent-color: #10b981;
+      --bg-dark: #0f0f0f;
+      --bg-light: #1a1a2e;
+      --bg-message-user: #2d2d44;
+      --bg-message-assistant: #1e1e32;
+      --text-primary: #ffffff;
+      --text-secondary: #b8b8d4;
+      --border-color: #3d3d5c;
+      --input-bg: #252538;
+      --shadow: rgba(0, 0, 0, 0.3);
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, var(--bg-dark) 0%, var(--bg-light) 100%);
+      color: var(--text-primary);
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .container {
+      display: flex;
+      height: 100vh;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 280px;
+      background: rgba(15, 15, 15, 0.95);
+      border-right: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      padding: 24px;
+      backdrop-filter: blur(10px);
+      transition: transform 0.3s ease;
+    }
+
+    .sidebar-header {
+      margin-bottom: 32px;
+    }
+
+    .sidebar-content {
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .sidebar-content::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .sidebar-content::-webkit-scrollbar-track {
+      background: var(--bg-dark);
+    }
+
+    .sidebar-content::-webkit-scrollbar-thumb {
+      background: var(--border-color);
+      border-radius: 3px;
+    }
+
+    .sidebar-title {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 16px;
+    }
+
+    .chat-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .chat-item {
+      padding: 16px;
+      background: var(--bg-light);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .chat-item:hover {
+      border-color: var(--primary-color);
+      background: var(--bg-message-user);
+    }
+
+    .chat-item.active {
+      border-color: var(--primary-color);
+      background: rgba(100, 108, 255, 0.1);
+    }
+
+    .chat-item-title {
+      font-size: 0.95rem;
+      font-weight: 500;
+      margin-bottom: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .chat-item-time {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .sidebar-footer {
+      margin-top: 32px;
+    }
+
+    /* Main Content */
+    .main-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    /* Responsive Sidebar */
+    @media (max-width: 768px) {
+      .sidebar {
+        position: fixed;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        z-index: 1001;
+        transform: translateX(-100%);
+      }
+
+      .sidebar.active {
+        transform: translateX(0);
+      }
+
+      .header-left {
+        display: flex;
+        align-items: center;
+      }
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border-color);
+      background: rgba(15, 15, 15, 0.95);
+      backdrop-filter: blur(10px);
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-icon {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, var(--primary-color) 0%, #a855f7 100%);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+
+    .logo-text {
+      font-size: 1.5rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--primary-color) 0%, #a855f7 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .model-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      background: var(--bg-light);
+      border-radius: 20px;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+
+    .model-dot {
+      width: 8px;
+      height: 8px;
+      background: #10b981;
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      background: var(--primary-color);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(100, 108, 255, 0.3);
+    }
+
+    .btn-secondary {
+      background: var(--bg-light);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+    }
+
+    .btn-secondary:hover {
+      background: var(--border-color);
+    }
+
+    /* Chat Area */
+    .chat-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+    }
+
+    .chat-area::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    .chat-area::-webkit-scrollbar-track {
+      background: var(--bg-dark);
+    }
+
+    .chat-area::-webkit-scrollbar-thumb {
+      background: var(--border-color);
+      border-radius: 4px;
+    }
+
+    .chat-area::-webkit-scrollbar-thumb:hover {
+      background: var(--primary-color);
+    }
+
+    /* Welcome Screen */
+    .welcome-screen {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100%;
+      text-align: center;
+      padding: 40px 20px;
+    }
+
+    .welcome-icon {
+      width: 100px;
+      height: 100px;
+      background: linear-gradient(135deg, var(--primary-color) 0%, #a855f7 100%);
+      border-radius: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 48px;
+      margin-bottom: 24px;
+      animation: float 3s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+
+    .welcome-title {
+      font-size: 2.5rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      background: linear-gradient(135deg, var(--text-primary) 0%, var(--primary-color) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .welcome-subtitle {
+      font-size: 1.1rem;
+      color: var(--text-secondary);
+      margin-bottom: 40px;
+    }
+
+    .quick-actions {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+      max-width: 900px;
+      width: 100%;
+    }
+
+    .quick-action {
+      padding: 20px;
+      background: var(--bg-light);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: left;
+    }
+
+    .quick-action:hover {
+      border-color: var(--primary-color);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px var(--shadow);
+    }
+
+    .quick-action-icon {
+      font-size: 24px;
+      margin-bottom: 12px;
+    }
+
+    .quick-action-title {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .quick-action-description {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+
+    /* Messages */
+    .messages {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .message {
+      display: flex;
+      gap: 16px;
+      max-width: 100%;
+    }
+
+    .message-user {
+      flex-direction: row-reverse;
+    }
+
+    .message-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .message-assistant .message-avatar {
+      background: linear-gradient(135deg, var(--primary-color) 0%, #a855f7 100%);
+    }
+
+    .message-user .message-avatar {
+      background: var(--bg-message-user);
+    }
+
+    .message-content {
+      flex: 1;
+      max-width: 800px;
+    }
+
+    .message-bubble {
+      padding: 16px 20px;
+      border-radius: 12px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+
+    .message-assistant .message-bubble {
+      background: var(--bg-message-assistant);
+      border: 1px solid var(--border-color);
+    }
+
+    .message-user .message-bubble {
+      background: var(--primary-color);
+      color: white;
+    }
+
+    /* Tool message styles */
+    .message-tool {
+      position: relative;
+    }
+
+    .message-tool::before {
+      content: '';
+      position: absolute;
+      left: 20px;
+      top: -10px;
+      width: 40px;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent-color), transparent);
+      border-radius: 1px;
+    }
+
+    .message-tool .message-avatar {
+      background: linear-gradient(135deg, var(--accent-color) 0%, #10b981 100%);
+      position: relative;
+    }
+
+    .message-tool .message-avatar::after {
+      content: '';
+      position: absolute;
+      inset: -2px;
+      border: 2px solid var(--accent-color);
+      border-radius: 12px;
+      opacity: 0.6;
+      animation: pulse-border 2s infinite;
+    }
+
+    .message-tool .message-bubble {
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid var(--accent-color);
+      border-left: 4px solid var(--accent-color);
+      position: relative;
+    }
+
+    .message-tool .message-bubble::before {
+      content: '🔧';
+      position: absolute;
+      top: -10px;
+      right: 10px;
+      background: var(--bg-dark);
+      padding: 2px 6px;
+      border-radius: 8px;
+      font-size: 12px;
+      border: 1px solid var(--accent-color);
+    }
+
+    .message-tool .message-role {
+      color: var(--accent-color);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .message-tool .message-role::before {
+      content: '';
+      width: 8px;
+      height: 8px;
+      background: var(--accent-color);
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse-border {
+      0%, 100% { opacity: 0.6; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.05); }
+    }
+
+    .message-role {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .message-user .message-role {
+      text-align: right;
+    }
+
+    /* Typing Indicator */
+    .typing-indicator {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 16px 20px;
+      background: var(--bg-message-assistant);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      width: fit-content;
+    }
+
+    .typing-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--text-secondary);
+      border-radius: 50%;
+      animation: typing 1.4s infinite;
+    }
+
+    .typing-dot:nth-child(2) {
+      animation-delay: 0.2s;
+    }
+
+    .typing-dot:nth-child(3) {
+      animation-delay: 0.4s;
+    }
+
+    @keyframes typing {
+      0%, 60%, 100% { transform: translateY(0); }
+      30% { transform: translateY(-10px); }
+    }
+
+    /* Input Area */
+    .input-area {
+      padding: 20px 24px;
+      border-top: 1px solid var(--border-color);
+      background: rgba(15, 15, 15, 0.95);
+      backdrop-filter: blur(10px);
+    }
+
+    .input-wrapper {
+      display: flex;
+      gap: 12px;
+      align-items: flex-end;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .input-container {
+      flex: 1;
+      background: var(--input-bg);
+      border: 2px solid var(--border-color);
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      transition: all 0.2s ease;
+    }
+
+    .input-container:focus-within {
+      border-color: var(--primary-color);
+    }
+
+    .input-textarea {
+      width: 100%;
+      padding: 16px;
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      font-size: 1rem;
+      font-family: inherit;
+      resize: none;
+      outline: none;
+      line-height: 1.5;
+      max-height: 200px;
+    }
+
+    .input-textarea::placeholder {
+      color: var(--text-secondary);
+    }
+
+    .input-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 16px 16px;
+    }
+
+    .input-left {
+      display: flex;
+      gap: 8px;
+    }
+
+    .input-right {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      transition: all 0.2s ease;
+    }
+
+    .btn-icon:hover {
+      background: var(--bg-light);
+      color: var(--text-primary);
+    }
+
+    .btn-send {
+      padding: 10px 24px;
+      background: var(--primary-color);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+
+    .btn-send:hover:not(:disabled) {
+      background: var(--primary-hover);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(100, 108, 255, 0.3);
+    }
+
+    .btn-send:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Settings */
+    .settings-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.7);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+
+    .settings-overlay.active {
+      display: flex;
+    }
+
+    .settings-modal {
+      background: var(--bg-light);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 24px;
+      max-width: 500px;
+      width: 90%;
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+
+    .settings-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+    }
+
+    .settings-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+    }
+
+    .btn-close {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+    }
+
+    .btn-close:hover {
+      background: var(--bg-dark);
+      color: var(--text-primary);
+    }
+
+    .settings-form {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .form-label {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .form-input {
+      padding: 12px 16px;
+      background: var(--input-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      color: var(--text-primary);
+      font-size: 1rem;
+      font-family: inherit;
+      transition: all 0.2s ease;
+    }
+
+    .form-input:focus {
+      outline: none;
+      border-color: var(--primary-color);
+    }
+
+    .settings-footer {
+      display: flex;
+      gap: 12px;
+      justify-content: flex-end;
+      margin-top: 24px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border-color);
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .header {
+        padding: 16px;
+      }
+
+      .logo-text {
+        font-size: 1.2rem;
+      }
+
+      .model-info {
+        display: none;
+      }
+
+      .btn span {
+        display: none;
+      }
+
+      .chat-area {
+        padding: 16px;
+      }
+
+      .welcome-title {
+        font-size: 1.8rem;
+      }
+
+      .quick-actions {
+        grid-template-columns: 1fr;
+      }
+
+      .message-content {
+        max-width: 100%;
+      }
+
+      .input-area {
+        padding: 16px;
+      }
+
+      .input-actions {
+        padding: 4px 12px 12px;
+      }
+    }
+
+    /* Code Block Styles */
+    .message-bubble code {
+      background: rgba(0, 0, 0, 0.3);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: 'Fira Code', monospace;
+      font-size: 0.9em;
+    }
+
+    .message-bubble pre {
+      background: rgba(0, 0, 0, 0.3);
+      padding: 12px;
+      border-radius: 8px;
+      overflow-x: auto;
+      margin: 12px 0;
+    }
+
+    .message-bubble pre code {
+      background: transparent;
+      padding: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="logo">
+          <div class="logo-icon">🤖</div>
+          <h1 class="logo-text">DeepSeek AI</h1>
+        </div>
+        <button class="btn btn-primary w-full mt-4" id="newChatBtn">
+          <span>➕</span>
+          <span>新对话</span>
+        </button>
+      </div>
+      
+      <div class="sidebar-content">
+        <h3 class="sidebar-title">对话</h3>
+        <div class="chat-list" id="chatList">
+          <!-- Chat items will be added here -->
+        </div>
+      </div>
+      
+      <div class="sidebar-footer">
+        <button class="btn btn-secondary w-full" id="settingsBtn">
+          <span>⚙️</span>
+          <span>设置</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-content">
+      <!-- Header -->
+      <header class="header">
+        <div class="header-left">
+          <button class="btn-icon mr-4" id="toggleSidebarBtn">
+            <span>☰</span>
+          </button>
+          <div class="model-info">
+            <div class="model-dot"></div>
+            <span>deepseek-chat</span>
+          </div>
+        </div>
+        <div class="header-right">
+          <button class="btn btn-secondary" id="deleteChatBtn">
+            <span>🗑️</span>
+            <span>删除对话</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Chat Area -->
+      <main class="chat-area" id="chatArea">
+        <!-- Welcome Screen -->
+        <div class="welcome-screen" id="welcomeScreen">
+          <div class="welcome-icon">👋</div>
+          <h2 class="welcome-title">你好！有什么我可以帮助你的？</h2>
+          <p class="welcome-subtitle">我是 DeepSeek AI，可以帮助你回答问题、编写代码、创作内容等。</p>
+          
+          <div class="quick-actions">
+            <div class="quick-action" data-prompt="写一个Python脚本，用于读取CSV文件并统计数据">
+              <div class="quick-action-icon">🐍</div>
+              <div class="quick-action-title">编写代码</div>
+              <div class="quick-action-description">帮我写一个Python脚本</div>
+            </div>
+            <div class="quick-action" data-prompt="解释一下什么是机器学习，用通俗易懂的方式">
+              <div class="quick-action-icon">💡</div>
+              <div class="quick-action-title">解释概念</div>
+              <div class="quick-action-description">什么是机器学习？</div>
+            </div>
+            <div class="quick-action" data-prompt="帮我写一封商务邮件，主题是项目合作邀请">
+              <div class="quick-action-icon">✉️</div>
+              <div class="quick-action-title">写邮件</div>
+              <div class="quick-action-description">帮我写一封商务邮件</div>
+            </div>
+            <div class="quick-action" data-prompt="给我推荐几本关于个人成长和提升的好书">
+              <div class="quick-action-icon">📚</div>
+              <div class="quick-action-title">推荐书籍</div>
+              <div class="quick-action-description">推荐一些好书</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Messages -->
+        <div class="messages" id="messages" style="display: none;"></div>
+      </main>
+
+      <!-- Input Area -->
+      <footer class="input-area">
+        <div class="input-wrapper">
+          <div class="input-container">
+            <textarea 
+              id="messageInput" 
+              class="input-textarea" 
+              placeholder="输入你的消息..."
+              rows="1"
+            ></textarea>
+            <div class="input-actions">
+              <div class="input-left">
+                <button class="btn-icon" title="添加附件">📎</button>
+              </div>
+              <div class="input-right">
+                <button class="btn-send" id="sendBtn" disabled>
+                  <span>发送</span>
+                  <span>➤</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="settings-overlay" id="settingsOverlay">
+    <div class="settings-modal">
+      <div class="settings-header">
+        <h2 class="settings-title">API 设置</h2>
+        <button class="btn-close" id="closeSettingsBtn">✕</button>
+      </div>
+      <form class="settings-form" id="settingsForm">
+        <div class="form-group">
+          <label class="form-label">Base URL</label>
+          <input type="text" class="form-input" id="baseUrlInput" value="https://api.deepseek.com" placeholder="https://api.deepseek.com">
+        </div>
+        <div class="form-group">
+          <label class="form-label">API Key</label>
+          <input type="password" class="form-input" id="apiKeyInput" value="sk-cea233d8fefd49c38f9585a9108f132a" placeholder="sk-...">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Model</label>
+          <input type="text" class="form-input" id="modelInput" value="deepseek-chat" placeholder="deepseek-chat">
+        </div>
+        <div class="settings-footer">
+          <button type="button" class="btn btn-secondary" id="cancelSettingsBtn">取消</button>
+          <button type="submit" class="btn btn-primary">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // Configuration
+    let config = {
+      baseUrl: 'https://api.deepseek.com',
+      apiKey: 'sk-cea233d8fefd49c38f9585a9108f132a',
+      model: 'deepseek-chat'
+    };
+
+    // Load config from localStorage
+    const savedConfig = localStorage.getItem('deepseek_config');
+    if (savedConfig) {
+      config = { ...config, ...JSON.parse(savedConfig) };
+    }
+
+    // Chat management
+    let chats = [];
+    let currentChatId = null;
+    let messages = [];
+
+    // Load chats from localStorage
+    function loadChats() {
+      const savedChats = localStorage.getItem('deepseek_chats');
+      if (savedChats) {
+        chats = JSON.parse(savedChats);
+      }
+      
+      const savedCurrentChatId = localStorage.getItem('deepseek_current_chat_id');
+      if (savedCurrentChatId) {
+        currentChatId = savedCurrentChatId;
+        const currentChat = chats.find(chat => chat.id === currentChatId);
+        if (currentChat) {
+          messages = currentChat.messages || [];
+        }
+      }
+    }
+
+    // Save chats to localStorage
+    function saveChats() {
+      localStorage.setItem('deepseek_chats', JSON.stringify(chats));
+      localStorage.setItem('deepseek_current_chat_id', currentChatId);
+    }
+
+    // Create a new chat
+    function createNewChat() {
+      const newChat = {
+        id: Date.now().toString(),
+        title: '新对话',
+        createdAt: new Date().toISOString(),
+        messages: []
+      };
+      
+      chats.unshift(newChat);
+      currentChatId = newChat.id;
+      messages = [];
+      
+      saveChats();
+      renderChatList();
+      updateActiveChat();
+      
+      // Show welcome screen
+      welcomeScreen.style.display = 'flex';
+      messagesContainer.style.display = 'none';
+      messageInput.value = '';
+      messageInput.style.height = 'auto';
+      sendBtn.disabled = true;
+    }
+
+    // Update chat title
+    function updateChatTitle(chatId, title) {
+      const chat = chats.find(chat => chat.id === chatId);
+      if (chat) {
+        chat.title = title;
+        saveChats();
+        renderChatList();
+        updateActiveChat();
+      }
+    }
+
+    // Switch to a chat
+    function switchChat(chatId) {
+      const chat = chats.find(chat => chat.id === chatId);
+      if (chat) {
+        currentChatId = chatId;
+        messages = chat.messages || [];
+        saveChats();
+        renderChatList();
+        updateActiveChat();
+        renderMessages();
+      }
+    }
+
+    // Delete a chat
+    function deleteChat(chatId) {
+      if (confirm('确定要删除这个对话吗？')) {
+        chats = chats.filter(chat => chat.id !== chatId);
+        
+        if (currentChatId === chatId) {
+          if (chats.length > 0) {
+            currentChatId = chats[0].id;
+            messages = chats[0].messages || [];
+          } else {
+            currentChatId = null;
+            messages = [];
+          }
+        }
+        
+        saveChats();
+        renderChatList();
+        updateActiveChat();
+        
+        if (!currentChatId) {
+          welcomeScreen.style.display = 'flex';
+          messagesContainer.style.display = 'none';
+        } else {
+          renderMessages();
+        }
+      }
+    }
+
+    // Render chat list
+    function renderChatList() {
+      const chatList = document.getElementById('chatList');
+      chatList.innerHTML = '';
+      
+      chats.forEach(chat => {
+        const chatItem = document.createElement('div');
+        chatItem.className = `chat-item ${chat.id === currentChatId ? 'active' : ''}`;
+        chatItem.onclick = () => switchChat(chat.id);
+        
+        const date = new Date(chat.createdAt);
+        const timeString = date.toLocaleTimeString('zh-CN', {
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+        
+        chatItem.innerHTML = `
+          <div class="chat-item-title">${chat.title}</div>
+          <div class="chat-item-time">${timeString}</div>
+        `;
+        
+        chatList.appendChild(chatItem);
+      });
+    }
+
+    // Update active chat in UI
+    function updateActiveChat() {
+      const chatItems = document.querySelectorAll('.chat-item');
+      chatItems.forEach(item => {
+        item.classList.remove('active');
+      });
+      
+      const activeChatItem = document.querySelector(`.chat-item[data-chat-id="${currentChatId}"]`);
+      if (activeChatItem) {
+        activeChatItem.classList.add('active');
+      }
+    }
+
+    // Render messages from current chat
+    function renderMessages() {
+      if (messages.length === 0) {
+        welcomeScreen.style.display = 'flex';
+        messagesContainer.style.display = 'none';
+        return;
+      }
+      
+      welcomeScreen.style.display = 'none';
+      messagesContainer.style.display = 'flex';
+      messagesContainer.innerHTML = '';
+      
+      messages.forEach(msg => {
+        addMessage(msg.role, msg.content);
+      });
+    }
+
+    // Save message to current chat
+    function saveMessage(role, content) {
+      const chat = chats.find(chat => chat.id === currentChatId);
+      if (chat) {
+        chat.messages.push({ role, content });
+        
+        // Update chat title if it's the first message and title is default
+        if (chat.title === '新对话' && role === 'user') {
+          const firstLine = content.split('\n')[0].substring(0, 30);
+          updateChatTitle(chat.id, firstLine);
+        }
+        
+        saveChats();
+      }
+    }
+
+    // DOM Elements
+    const welcomeScreen = document.getElementById('welcomeScreen');
+    const messagesContainer = document.getElementById('messages');
+    const messageInput = document.getElementById('messageInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const newChatBtn = document.getElementById('newChatBtn');
+    const settingsBtn = document.getElementById('settingsBtn');
+    const settingsOverlay = document.getElementById('settingsOverlay');
+    const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+    const cancelSettingsBtn = document.getElementById('cancelSettingsBtn');
+    const settingsForm = document.getElementById('settingsForm');
+    const baseUrlInput = document.getElementById('baseUrlInput');
+    const apiKeyInput = document.getElementById('apiKeyInput');
+    const modelInput = document.getElementById('modelInput');
+    const chatArea = document.getElementById('chatArea');
+    const sidebar = document.getElementById('sidebar');
+    const toggleSidebarBtn = document.getElementById('toggleSidebarBtn');
+    const deleteChatBtn = document.getElementById('deleteChatBtn');
+    const chatList = document.getElementById('chatList');
+
+    // Initialize app
+    function initApp() {
+      loadChats();
+      renderChatList();
+      
+      // If no chats, create a new one
+      if (chats.length === 0) {
+        createNewChat();
+      } else if (currentChatId) {
+        // Render messages for current chat
+        renderMessages();
+      }
+    }
+
+    // Initialize inputs
+    baseUrlInput.value = config.baseUrl;
+    apiKeyInput.value = config.apiKey;
+    modelInput.value = config.model;
+
+    // Auto-resize textarea
+    messageInput.addEventListener('input', () => {
+      messageInput.style.height = 'auto';
+      messageInput.style.height = Math.min(messageInput.scrollHeight, 200) + 'px';
+      sendBtn.disabled = messageInput.value.trim() === '';
+    });
+
+    // Handle Enter key (Shift+Enter for new line)
+    messageInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        if (!sendBtn.disabled) {
+          sendMessage();
+        }
+      }
+    });
+
+    // Send message
+    sendBtn.addEventListener('click', sendMessage);
+
+    // Quick actions
+    document.querySelectorAll('.quick-action').forEach(action => {
+      action.addEventListener('click', () => {
+        const prompt = action.getAttribute('data-prompt');
+        messageInput.value = prompt;
+        messageInput.dispatchEvent(new Event('input'));
+        sendMessage();
+      });
+    });
+
+    // New chat
+    newChatBtn.addEventListener('click', createNewChat);
+
+    // Toggle sidebar
+    toggleSidebarBtn.addEventListener('click', () => {
+      sidebar.classList.toggle('active');
+    });
+
+    // Delete chat
+    deleteChatBtn.addEventListener('click', () => {
+      if (currentChatId) {
+        deleteChat(currentChatId);
+      } else {
+        alert('没有可删除的对话');
+      }
+    });
+
+    // Settings
+    settingsBtn.addEventListener('click', () => {
+      settingsOverlay.classList.add('active');
+    });
+
+    closeSettingsBtn.addEventListener('click', () => {
+      settingsOverlay.classList.remove('active');
+    });
+
+    cancelSettingsBtn.addEventListener('click', () => {
+      settingsOverlay.classList.remove('active');
+    });
+
+    settingsOverlay.addEventListener('click', (e) => {
+      if (e.target === settingsOverlay) {
+        settingsOverlay.classList.remove('active');
+      }
+    });
+
+    settingsForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      config.baseUrl = baseUrlInput.value.trim() || 'https://api.deepseek.com';
+      config.apiKey = apiKeyInput.value.trim();
+      config.model = modelInput.value.trim() || 'deepseek-chat';
+      localStorage.setItem('deepseek_config', JSON.stringify(config));
+      settingsOverlay.classList.remove('active');
+      alert('设置已保存！');
+    });
+
+    // Tools
+    const tools = [
+      {
+        type: "function",
+        function: {
+          name: "add",
+          description: "加法工具，用于计算两个数字的和",
+          parameters: {
+            type: "object",
+            properties: {
+              a: {
+                type: "number",
+                description: "第一个加数"
+              },
+              b: {
+                type: "number",
+                description: "第二个加数"
+              }
+            },
+            required: ["a", "b"]
+          }
+        }
+      }
+    ];
+
+    // Execute tool function
+    function executeTool(toolCall) {
+      if (toolCall.function.name === "add") {
+        const { a, b } = JSON.parse(toolCall.function.arguments);
+        const result = a + b;
+        return {
+          tool_call_id: toolCall.id,
+          role: "tool",
+          name: "add",
+          content: result.toString()
+        };
+      }
+      return null;
+    }
+
+    // Check if message contains addition expression
+    function checkAdditionExpression(message) {
+      const additionRegex = /\b(\d+(?:\.\d+)?)\s*\+\s*(\d+(?:\.\d+)?)\s*=?\b/g;
+      const match = additionRegex.exec(message);
+      if (match) {
+        return {
+          a: parseFloat(match[1]),
+          b: parseFloat(match[2])
+        };
+      }
+      return null;
+    }
+
+    // Send message function
+    async function sendMessage() {
+      const userMessage = messageInput.value.trim();
+      if (!userMessage) return;
+
+      // Ensure we have a current chat
+      if (!currentChatId) {
+        createNewChat();
+      }
+
+      // Hide welcome screen
+      welcomeScreen.style.display = 'none';
+      messagesContainer.style.display = 'flex';
+
+      // Add user message
+      addMessage('user', userMessage);
+      messages.push({ role: 'user', content: userMessage });
+      
+      // Save user message to chat
+      saveMessage('user', userMessage);
+
+      // Clear input
+      messageInput.value = '';
+      messageInput.style.height = 'auto';
+      sendBtn.disabled = true;
+
+      // Check if message contains addition expression
+      const additionExpr = checkAdditionExpression(userMessage);
+      if (additionExpr) {
+        // Calculate result directly
+        const result = additionExpr.a + additionExpr.b;
+        const resultMessage = `计算结果: ${additionExpr.a} + ${additionExpr.b} = ${result}`;
+        
+        // Show typing indicator briefly
+        const typingIndicator = addTypingIndicator();
+        setTimeout(() => {
+          removeTypingIndicator(typingIndicator);
+          
+          // Add assistant message
+          addMessage('assistant', `我来帮你计算 ${additionExpr.a} + ${additionExpr.b}。`);
+          messages.push({ role: 'assistant', content: `我来帮你计算 ${additionExpr.a} + ${additionExpr.b}。` });
+          saveMessage('assistant', `我来帮你计算 ${additionExpr.a} + ${additionExpr.b}。`);
+          
+          // Add tool message
+          addMessage('tool', `工具调用: add\n结果: ${result}`);
+          messages.push({ role: 'tool', content: `工具调用: add\n结果: ${result}` });
+          saveMessage('tool', `工具调用: add\n结果: ${result}`);
+          
+          // Add result message
+          addMessage('assistant', resultMessage);
+          messages.push({ role: 'assistant', content: resultMessage });
+          saveMessage('assistant', resultMessage);
+        }, 500);
+        return;
+      }
+
+      // Show typing indicator
+      const typingIndicator = addTypingIndicator();
+
+      try {
+        // Call API with streaming and tools
+        const response = await fetch(`${config.baseUrl}/chat/completions`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${config.apiKey}`
+          },
+          body: JSON.stringify({
+            model: config.model,
+            messages: messages,
+            tools: tools,
+            tool_choice: "auto",
+            temperature: 0.7,
+            stream: true
+          })
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}));
+          throw new Error(errorData.error?.message || `API 请求失败: ${response.status}`);
+        }
+
+        // Remove typing indicator
+        removeTypingIndicator(typingIndicator);
+
+        // Process streaming response
+        await processStreamingResponse(response);
+
+      } catch (error) {
+        // Remove typing indicator
+        removeTypingIndicator(typingIndicator);
+
+        // Show error message
+        const errorMessage = `抱歉，发生了错误：\n\n${error.message}\n\n请检查你的 API Key 和网络连接，然后重试。`;
+        addMessage('assistant', errorMessage);
+        messages.push({ role: 'assistant', content: errorMessage });
+        saveMessage('assistant', errorMessage);
+        console.error('Error:', error);
+      }
+    }
+
+    // Process streaming response
+    async function processStreamingResponse(response) {
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let accumulatedContent = '';
+      let assistantMessageElement = null;
+      let toolCalls = [];
+
+      // Create initial assistant message element
+      assistantMessageElement = createAssistantMessageElement();
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        const chunk = decoder.decode(value, { stream: true });
+        const lines = chunk.split('\n');
+
+        for (const line of lines) {
+          if (line.trim() === '') continue;
+          if (line.trim() === 'data: [DONE]') continue;
+
+          if (line.startsWith('data: ')) {
+            const jsonStr = line.slice(6);
+            try {
+              const data = JSON.parse(jsonStr);
+              if (data.choices && data.choices[0]) {
+                const delta = data.choices[0].delta;
+                if (delta.content) {
+                  accumulatedContent += delta.content;
+                  // Update the assistant message
+                  updateAssistantMessage(assistantMessageElement, accumulatedContent);
+                }
+                if (delta.tool_calls) {
+                  toolCalls = delta.tool_calls;
+                  console.log('Received tool calls:', toolCalls);
+                }
+              }
+            } catch (error) {
+              console.error('Error parsing streaming data:', error);
+            }
+          }
+        }
+      }
+
+      // Check if there are tool calls
+      console.log('Checking for tool calls, length:', toolCalls.length);
+      if (toolCalls.length > 0) {
+        console.log('Processing tool calls:', toolCalls);
+        // Add the assistant message with content (e.g., "我来帮你计算1+1")
+        if (accumulatedContent) {
+          messages.push({ role: 'assistant', content: accumulatedContent });
+          saveMessage('assistant', accumulatedContent);
+        } else {
+          // Remove the empty assistant message
+          if (assistantMessageElement && assistantMessageElement.parentNode) {
+            assistantMessageElement.remove();
+          }
+        }
+
+        // Execute each tool call
+        for (const toolCall of toolCalls) {
+          console.log('Executing tool call:', toolCall);
+          const toolResult = executeTool(toolCall);
+          console.log('Tool result:', toolResult);
+          if (toolResult) {
+            // Add tool result to messages
+            messages.push(toolResult);
+            
+            // Save tool result to chat
+            saveMessage('tool', `工具调用: ${toolResult.name}\n结果: ${toolResult.content}`);
+
+            // Create and display the final result message
+            const finalResultMessage = `计算结果: ${toolResult.content}`;
+            addMessage('assistant', finalResultMessage);
+            messages.push({ role: 'assistant', content: finalResultMessage });
+            saveMessage('assistant', finalResultMessage);
+
+            // Optionally call API again with tool result for more context
+            // await callApiWithToolResult(toolResult);
+          }
+        }
+      } else {
+        // Add the complete message to history
+        messages.push({ role: 'assistant', content: accumulatedContent });
+        
+        // Save assistant message to chat
+        saveMessage('assistant', accumulatedContent);
+      }
+    }
+
+    // Call API with tool result
+    async function callApiWithToolResult(toolResult) {
+      // Show typing indicator
+      const typingIndicator = addTypingIndicator();
+
+      try {
+        // Call API with streaming
+        const response = await fetch(`${config.baseUrl}/chat/completions`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${config.apiKey}`
+          },
+          body: JSON.stringify({
+            model: config.model,
+            messages: messages,
+            tools: tools,
+            tool_choice: "auto",
+            temperature: 0.7,
+            stream: true
+          })
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}));
+          throw new Error(errorData.error?.message || `API 请求失败: ${response.status}`);
+        }
+
+        // Remove typing indicator
+        removeTypingIndicator(typingIndicator);
+
+        // Process streaming response
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let accumulatedContent = '';
+        let assistantMessageElement = null;
+
+        // Create initial assistant message element
+        assistantMessageElement = createAssistantMessageElement();
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+
+          const chunk = decoder.decode(value, { stream: true });
+          const lines = chunk.split('\n');
+
+          for (const line of lines) {
+            if (line.trim() === '') continue;
+            if (line.trim() === 'data: [DONE]') continue;
+
+            if (line.startsWith('data: ')) {
+              const jsonStr = line.slice(6);
+              try {
+                const data = JSON.parse(jsonStr);
+                if (data.choices && data.choices[0]) {
+                  const delta = data.choices[0].delta;
+                  if (delta.content) {
+                    accumulatedContent += delta.content;
+                    // Update the assistant message
+                    updateAssistantMessage(assistantMessageElement, accumulatedContent);
+                  }
+                }
+              } catch (error) {
+                console.error('Error parsing streaming data:', error);
+              }
+            }
+          }
+        }
+
+        // Add the complete message to history
+        messages.push({ role: 'assistant', content: accumulatedContent });
+        
+        // Save assistant message to chat
+        saveMessage('assistant', accumulatedContent);
+
+      } catch (error) {
+        // Remove typing indicator
+        removeTypingIndicator(typingIndicator);
+
+        // Show error message
+        const errorMessage = `抱歉，发生了错误：\n\n${error.message}\n\n请检查你的 API Key 和网络连接，然后重试。`;
+        addMessage('assistant', errorMessage);
+        messages.push({ role: 'assistant', content: errorMessage });
+        saveMessage('assistant', errorMessage);
+        console.error('Error:', error);
+      }
+    }
+
+    // Create initial assistant message element
+    function createAssistantMessageElement() {
+      const messageDiv = document.createElement('div');
+      messageDiv.className = 'message message-assistant';
+      messageDiv.innerHTML = `
+        <div class="message-avatar">🤖</div>
+        <div class="message-content">
+          <div class="message-role">DeepSeek</div>
+          <div class="message-bubble"></div>
+        </div>
+      `;
+      messagesContainer.appendChild(messageDiv);
+      scrollToBottom();
+      return messageDiv;
+    }
+
+    // Update assistant message content
+    function updateAssistantMessage(element, content) {
+      const bubble = element.querySelector('.message-bubble');
+      if (bubble) {
+        bubble.innerHTML = escapeHtml(content);
+        scrollToBottom();
+      }
+    }
+
+    // Add message to DOM
+    function addMessage(role, content) {
+      const messageDiv = document.createElement('div');
+      messageDiv.className = `message message-${role}`;
+      
+      let avatar, roleName;
+      switch(role) {
+        case 'assistant':
+          avatar = '🤖';
+          roleName = 'DeepSeek';
+          break;
+        case 'user':
+          avatar = '👤';
+          roleName = '你';
+          break;
+        case 'tool':
+          avatar = '🔧';
+          roleName = '工具';
+          break;
+        default:
+          avatar = '📝';
+          roleName = '未知';
+      }
+      
+      messageDiv.innerHTML = `
+        <div class="message-avatar">${avatar}</div>
+        <div class="message-content">
+          <div class="message-role">${roleName}</div>
+          <div class="message-bubble">${escapeHtml(content)}</div>
+        </div>
+      `;
+      
+      messagesContainer.appendChild(messageDiv);
+      scrollToBottom();
+    }
+
+    // Add typing indicator
+    function addTypingIndicator() {
+      const typingDiv = document.createElement('div');
+      typingDiv.className = 'message message-assistant';
+      typingDiv.id = 'typing-indicator';
+      typingDiv.innerHTML = `
+        <div class="message-avatar">🤖</div>
+        <div class="message-content">
+          <div class="message-role">DeepSeek</div>
+          <div class="typing-indicator">
+            <div class="typing-dot"></div>
+            <div class="typing-dot"></div>
+            <div class="typing-dot"></div>
+          </div>
+        </div>
+      `;
+      messagesContainer.appendChild(typingDiv);
+      scrollToBottom();
+      return typingDiv;
+    }
+
+    // Remove typing indicator
+    function removeTypingIndicator(element) {
+      if (element && element.parentNode) {
+        element.remove();
+      }
+    }
+
+    // Scroll to bottom
+    function scrollToBottom() {
+      chatArea.scrollTop = chatArea.scrollHeight;
+    }
+
+    // Escape HTML
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // Initialize app when DOM is loaded
+    document.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>

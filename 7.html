@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>长文生成器</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --primary-color: #646cff;
+      --primary-hover: #535bf2;
+      --bg-dark: #0f0f0f;
+      --bg-light: #1a1a2e;
+      --bg-message-user: #2d2d44;
+      --bg-message-assistant: #1e1e32;
+      --text-primary: #ffffff;
+      --text-secondary: #b8b8d4;
+      --border-color: #3d3d5c;
+      --input-bg: #252538;
+      --shadow: rgba(0, 0, 0, 0.3);
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, var(--bg-dark) 0%, var(--bg-light) 100%);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    /* Header */
+    .header {
+      text-align: center;
+      margin-bottom: 40px;
+      padding: 40px 20px;
+      background: rgba(15, 15, 15, 0.8);
+      border-radius: 20px;
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-color);
+    }
+
+    .header h1 {
+      font-size: 2.5rem;
+      font-weight: 700;
+      margin-bottom: 16px;
+      background: linear-gradient(135deg, var(--primary-color) 0%, #a855f7 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .header p {
+      font-size: 1.1rem;
+      color: var(--text-secondary);
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    /* Steps */
+    .steps {
+      display: flex;
+      justify-content: center;
+      gap: 40px;
+      margin-bottom: 40px;
+      flex-wrap: wrap;
+    }
+
+    .step {
+      text-align: center;
+      flex: 1;
+      min-width: 200px;
+    }
+
+    .step-circle {
+      width: 60px;
+      height: 60px;
+      background: var(--bg-light);
+      border: 3px solid var(--border-color);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin: 0 auto 16px;
+      transition: all 0.3s ease;
+    }
+
+    .step.active .step-circle {
+      background: var(--primary-color);
+      border-color: var(--primary-color);
+      color: white;
+    }
+
+    .step-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .step-description {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+
+    /* Form */
+    .form-section {
+      background: rgba(15, 15, 15, 0.8);
+      border-radius: 20px;
+      padding: 40px;
+      margin-bottom: 40px;
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-color);
+    }
+
+    .form-group {
+      margin-bottom: 30px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin-bottom: 12px;
+      color: var(--text-primary);
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 16px;
+      background: var(--input-bg);
+      border: 2px solid var(--border-color);
+      border-radius: 12px;
+      color: var(--text-primary);
+      font-size: 1rem;
+      font-family: inherit;
+      transition: all 0.3s ease;
+    }
+
+    .form-input:focus {
+      outline: none;
+      border-color: var(--primary-color);
+      box-shadow: 0 0 0 3px rgba(100, 108, 255, 0.2);
+    }
+
+    .form-textarea {
+      resize: vertical;
+      min-height: 150px;
+      max-height: 300px;
+    }
+
+    /* Buttons */
+    .btn {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      background: var(--primary-color);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(100, 108, 255, 0.3);
+    }
+
+    .btn-secondary {
+      background: var(--bg-light);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+    }
+
+    .btn-secondary:hover {
+      background: var(--border-color);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .btn:disabled:hover {
+      background: var(--primary-color);
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 16px;
+      justify-content: flex-end;
+      margin-top: 30px;
+      flex-wrap: wrap;
+    }
+
+    /* Outline */
+    .outline-section {
+      background: rgba(15, 15, 15, 0.8);
+      border-radius: 20px;
+      padding: 40px;
+      margin-bottom: 40px;
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-color);
+    }
+
+    .outline-title {
+      font-size: 1.5rem;
+      font-weight: 600;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .outline-content {
+      background: var(--bg-message-assistant);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+      line-height: 1.6;
+    }
+
+    .outline-list {
+      list-style: none;
+      margin-left: 20px;
+    }
+
+    .outline-list li {
+      margin-bottom: 12px;
+      position: relative;
+    }
+
+    .outline-list li::before {
+      content: "•";
+      color: var(--primary-color);
+      font-weight: bold;
+      position: absolute;
+      left: -20px;
+    }
+
+    /* Chapters */
+    .chapters-section {
+      background: rgba(15, 15, 15, 0.8);
+      border-radius: 20px;
+      padding: 40px;
+      margin-bottom: 40px;
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-color);
+    }
+
+    .chapter-item {
+      background: var(--bg-message-assistant);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+      transition: all 0.3s ease;
+    }
+
+    .chapter-item:hover {
+      border-color: var(--primary-color);
+      box-shadow: 0 4px 12px rgba(100, 108, 255, 0.2);
+    }
+
+    .chapter-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+    }
+
+    .chapter-title {
+      font-size: 1.2rem;
+      font-weight: 600;
+    }
+
+    .chapter-content {
+      line-height: 1.6;
+      margin-bottom: 15px;
+      min-height: 100px;
+    }
+
+    .chapter-status {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+
+    /* Final Article */
+    .final-article {
+      background: rgba(15, 15, 15, 0.8);
+      border-radius: 20px;
+      padding: 40px;
+      margin-bottom: 40px;
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-color);
+    }
+
+    .article-content {
+      line-height: 1.8;
+    }
+
+    .article-content h2 {
+      font-size: 2rem;
+      font-weight: 700;
+      margin-bottom: 30px;
+      margin-top: 40px;
+    }
+
+    .article-content h3 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      margin-bottom: 20px;
+      margin-top: 30px;
+      color: var(--primary-color);
+    }
+
+    .article-content p {
+      margin-bottom: 20px;
+    }
+
+    .article-content ul,
+    .article-content ol {
+      margin-bottom: 20px;
+      margin-left: 20px;
+    }
+
+    .article-content li {
+      margin-bottom: 10px;
+    }
+
+    /* Loading */
+    .loading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 20px;
+    }
+
+    .loading-dots {
+      display: flex;
+      gap: 5px;
+    }
+
+    .loading-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--primary-color);
+      border-radius: 50%;
+      animation: loading 1.4s infinite;
+    }
+
+    .loading-dot:nth-child(2) {
+      animation-delay: 0.2s;
+    }
+
+    .loading-dot:nth-child(3) {
+      animation-delay: 0.4s;
+    }
+
+    @keyframes loading {
+      0%, 60%, 100% { transform: translateY(0); }
+      30% { transform: translateY(-10px); }
+    }
+
+    /* Error */
+    .error {
+      background: rgba(239, 68, 68, 0.2);
+      border: 1px solid #ef4444;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+      color: #fca5a5;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .container {
+        padding: 10px;
+      }
+
+      .header {
+        padding: 20px 15px;
+      }
+
+      .header h1 {
+        font-size: 2rem;
+      }
+
+      .steps {
+        gap: 20px;
+      }
+
+      .step {
+        min-width: 150px;
+      }
+
+      .form-section,
+      .outline-section,
+      .chapters-section,
+      .final-article {
+        padding: 20px;
+      }
+
+      .btn-group {
+        flex-direction: column;
+      }
+
+      .btn {
+        width: 100%;
+        justify-content: center;
+      }
+    }
+
+    /* Code Block Styles */
+    code {
+      background: rgba(0, 0, 0, 0.3);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: 'Fira Code', monospace;
+      font-size: 0.9em;
+    }
+
+    pre {
+      background: rgba(0, 0, 0, 0.3);
+      padding: 12px;
+      border-radius: 8px;
+      overflow-x: auto;
+      margin: 12px 0;
+    }
+
+    pre code {
+      background: transparent;
+      padding: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header class="header">
+      <h1>📝 长文生成器</h1>
+      <p>输入主题，AI帮你生成大纲，然后逐章撰写，最终拼接成一篇完整的文章</p>
+    </header>
+
+    <!-- Steps -->
+    <div class="steps">
+      <div class="step active" id="step1">
+        <div class="step-circle">1</div>
+        <h3 class="step-title">输入主题</h3>
+        <p class="step-description">告诉AI你想要写什么主题</p>
+      </div>
+      <div class="step" id="step2">
+        <div class="step-circle">2</div>
+        <h3 class="step-title">生成大纲</h3>
+        <p class="step-description">AI为你生成文章大纲</p>
+      </div>
+      <div class="step" id="step3">
+        <div class="step-circle">3</div>
+        <h3 class="step-title">逐章生成</h3>
+        <p class="step-description">AI分别生成每一章内容</p>
+      </div>
+      <div class="step" id="step4">
+        <div class="step-circle">4</div>
+        <h3 class="step-title">完整文章</h3>
+        <p class="step-description">查看最终生成的完整文章</p>
+      </div>
+    </div>
+
+    <!-- Step 1: Topic Input -->
+    <section class="form-section" id="topicSection">
+      <div class="form-group">
+        <label class="form-label" for="topicInput">文章主题</label>
+        <input type="text" id="topicInput" class="form-input" placeholder="请输入文章主题，例如：人工智能的未来发展" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="requirementsInput">额外要求（可选）</label>
+        <textarea id="requirementsInput" class="form-input form-textarea" placeholder="请输入文章的额外要求，例如：字数要求、风格要求、重点内容等"></textarea>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-primary" id="generateOutlineBtn">
+          <span>🚀</span>
+          <span>生成大纲</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Step 2: Outline -->
+    <section class="outline-section" id="outlineSection" style="display: none;">
+      <h2 class="outline-title">
+        <span>📋</span>
+        <span>文章大纲</span>
+      </h2>
+      <div id="outlineLoading" style="display: none;">
+        <div class="loading">
+          <span>AI正在生成大纲...</span>
+          <div class="loading-dots">
+            <div class="loading-dot"></div>
+            <div class="loading-dot"></div>
+            <div class="loading-dot"></div>
+          </div>
+        </div>
+      </div>
+      <div id="outlineError" class="error" style="display: none;"></div>
+      <div id="outlineContent" class="outline-content"></div>
+      <div class="btn-group">
+        <button class="btn btn-secondary" id="backToTopicBtn">
+          <span>⬅️</span>
+          <span>返回修改</span>
+        </button>
+        <button class="btn btn-primary" id="generateChaptersBtn" disabled>
+          <span>📝</span>
+          <span>生成章节</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Step 3: Chapters -->
+    <section class="chapters-section" id="chaptersSection" style="display: none;">
+      <h2 class="outline-title">
+        <span>📚</span>
+        <span>章节内容</span>
+      </h2>
+      <div id="chaptersLoading" style="display: none;">
+        <div class="loading">
+          <span>AI正在生成章节内容...</span>
+          <div class="loading-dots">
+            <div class="loading-dot"></div>
+            <div class="loading-dot"></div>
+            <div class="loading-dot"></div>
+          </div>
+        </div>
+      </div>
+      <div id="chaptersError" class="error" style="display: none;"></div>
+      <div id="chaptersContent"></div>
+      <div class="btn-group">
+        <button class="btn btn-secondary" id="backToOutlineBtn">
+          <span>⬅️</span>
+          <span>返回大纲</span>
+        </button>
+        <button class="btn btn-primary" id="generateArticleBtn" disabled>
+          <span>📄</span>
+          <span>生成完整文章</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Step 4: Final Article -->
+    <section class="final-article" id="articleSection" style="display: none;">
+      <h2 class="outline-title">
+        <span>📄</span>
+        <span>完整文章</span>
+      </h2>
+      <div id="articleContent" class="article-content"></div>
+      <div class="btn-group">
+        <button class="btn btn-secondary" id="backToChaptersBtn">
+          <span>⬅️</span>
+          <span>返回章节</span>
+        </button>
+        <button class="btn btn-primary" id="newArticleBtn">
+          <span>➕</span>
+          <span>生成新文章</span>
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // Configuration
+    const config = {
+      baseUrl: 'https://api.deepseek.com',
+      apiKey: 'sk-cea233d8fefd49c38f9585a9108f132a',
+      model: 'deepseek-chat'
+    };
+
+    // State
+    let state = {
+      topic: '',
+      requirements: '',
+      outline: [],
+      chapters: [],
+      currentStep: 1
+    };
+
+    // DOM Elements
+    const topicSection = document.getElementById('topicSection');
+    const outlineSection = document.getElementById('outlineSection');
+    const chaptersSection = document.getElementById('chaptersSection');
+    const articleSection = document.getElementById('articleSection');
+
+    const topicInput = document.getElementById('topicInput');
+    const requirementsInput = document.getElementById('requirementsInput');
+    const generateOutlineBtn = document.getElementById('generateOutlineBtn');
+    const backToTopicBtn = document.getElementById('backToTopicBtn');
+    const generateChaptersBtn = document.getElementById('generateChaptersBtn');
+    const backToOutlineBtn = document.getElementById('backToOutlineBtn');
+    const generateArticleBtn = document.getElementById('generateArticleBtn');
+    const backToChaptersBtn = document.getElementById('backToChaptersBtn');
+    const newArticleBtn = document.getElementById('newArticleBtn');
+
+    const outlineLoading = document.getElementById('outlineLoading');
+    const outlineError = document.getElementById('outlineError');
+    const outlineContent = document.getElementById('outlineContent');
+    const chaptersLoading = document.getElementById('chaptersLoading');
+    const chaptersError = document.getElementById('chaptersError');
+    const chaptersContent = document.getElementById('chaptersContent');
+    const articleContent = document.getElementById('articleContent');
+
+    const step1 = document.getElementById('step1');
+    const step2 = document.getElementById('step2');
+    const step3 = document.getElementById('step3');
+    const step4 = document.getElementById('step4');
+
+    // Event Listeners
+    generateOutlineBtn.addEventListener('click', generateOutline);
+    backToTopicBtn.addEventListener('click', backToTopic);
+    generateChaptersBtn.addEventListener('click', generateChapters);
+    backToOutlineBtn.addEventListener('click', backToOutline);
+    generateArticleBtn.addEventListener('click', generateArticle);
+    backToChaptersBtn.addEventListener('click', backToChapters);
+    newArticleBtn.addEventListener('click', startNewArticle);
+
+    // Functions
+    function updateStep(step) {
+      state.currentStep = step;
+      
+      // Update step indicators
+      [step1, step2, step3, step4].forEach((s, index) => {
+        if (index + 1 === step) {
+          s.classList.add('active');
+        } else {
+          s.classList.remove('active');
+        }
+      });
+
+      // Show/hide sections
+      topicSection.style.display = step === 1 ? 'block' : 'none';
+      outlineSection.style.display = step === 2 ? 'block' : 'none';
+      chaptersSection.style.display = step === 3 ? 'block' : 'none';
+      articleSection.style.display = step === 4 ? 'block' : 'none';
+    }
+
+    async function generateOutline() {
+      const topic = topicInput.value.trim();
+      const requirements = requirementsInput.value.trim();
+
+      if (!topic) {
+        alert('请输入文章主题');
+        return;
+      }
+
+      state.topic = topic;
+      state.requirements = requirements;
+
+      // Show loading
+      outlineLoading.style.display = 'block';
+      outlineError.style.display = 'none';
+      generateOutlineBtn.disabled = true;
+
+      try {
+        const prompt = `请为主题"${topic}"生成一个详细的文章大纲。\n\n${requirements ? `额外要求：${requirements}` : ''}\n\n大纲应该包含：\n1. 标题\n2. 摘要\n3. 章节结构（至少3章，每章可以有子节）\n4. 每章的主要内容概要\n\n请以JSON格式返回，结构如下：\n{\n  "title": "文章标题",\n  "summary": "文章摘要",\n  "chapters": [\n    {\n      "title": "第一章标题",\n      "summary": "第一章概要",\n      "subsections": [\n        {"title": "1.1 子节标题", "summary": "子节概要"}\n      ]\n    }\n  ]\n}`;
+
+        const response = await fetch(`${config.baseUrl}/chat/completions`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${config.apiKey}`
+          },
+          body: JSON.stringify({
+            model: config.model,
+            messages: [
+              { role: 'user', content: prompt }
+            ],
+            temperature: 0.7
+          })
+        });
+
+        if (!response.ok) {
+          throw new Error(`API请求失败: ${response.status}`);
+        }
+
+        const data = await response.json();
+        const outline = JSON.parse(data.choices[0].message.content);
+        state.outline = outline;
+
+        // Render outline
+        renderOutline(outline);
+        generateChaptersBtn.disabled = false;
+        updateStep(2);
+
+      } catch (error) {
+        outlineError.textContent = `生成大纲失败：${error.message}`;
+        outlineError.style.display = 'block';
+        console.error('Error generating outline:', error);
+      } finally {
+        outlineLoading.style.display = 'none';
+        generateOutlineBtn.disabled = false;
+      }
+    }
+
+    function renderOutline(outline) {
+      let html = `
+        <h3 style="margin-bottom: 15px; color: var(--primary-color);">${outline.title}</h3>
+        <p style="margin-bottom: 20px; font-style: italic;">${outline.summary}</p>
+        <h4 style="margin-bottom: 15px;">章节结构：</h4>
+        <ul class="outline-list">
+      `;
+
+      outline.chapters.forEach((chapter, index) => {
+        html += `
+          <li>
+            <strong>第${index + 1}章：${chapter.title}</strong>
+            <p style="margin-top: 5px; margin-left: 20px; color: var(--text-secondary);">${chapter.summary}</p>
+        `;
+
+        if (chapter.subsections && chapter.subsections.length > 0) {
+          html += `<ul style="margin-left: 40px; margin-top: 10px;">`;
+          chapter.subsections.forEach(subsection => {
+            html += `
+              <li>
+                <strong>${subsection.title}</strong>
+                <p style="margin-top: 5px; color: var(--text-secondary);">${subsection.summary}</p>
+              </li>
+            `;
+          });
+          html += `</ul>`;
+        }
+
+        html += `</li>`;
+      });
+
+      html += `</ul>`;
+      outlineContent.innerHTML = html;
+    }
+
+    function backToTopic() {
+      updateStep(1);
+    }
+
+    async function generateChapters() {
+      // Show loading
+      chaptersLoading.style.display = 'block';
+      chaptersError.style.display = 'none';
+      generateChaptersBtn.disabled = true;
+
+      try {
+        const chapters = [];
+        
+        // Generate each chapter
+        for (let i = 0; i < state.outline.chapters.length; i++) {
+          const chapter = state.outline.chapters[i];
+          
+          const prompt = `请为文章"${state.outline.title}"的第${i + 1}章"${chapter.title}"生成详细内容。\n\n章节概要：${chapter.summary}\n\n${state.requirements ? `额外要求：${state.requirements}` : ''}\n\n请生成完整的章节内容，包括：\n1. 章节标题\n2. 详细的内容段落\n3. 必要的例子和解释\n4. 与其他章节的逻辑连接\n\n内容应该详实、有条理，符合学术/专业风格。`;
+
+          const response = await fetch(`${config.baseUrl}/chat/completions`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${config.apiKey}`
+            },
+            body: JSON.stringify({
+              model: config.model,
+              messages: [
+                { role: 'user', content: prompt }
+              ],
+              temperature: 0.7
+            })
+          });
+
+          if (!response.ok) {
+            throw new Error(`生成第${i + 1}章失败: ${response.status}`);
+          }
+
+          const data = await response.json();
+          const chapterContent = data.choices[0].message.content;
+          
+          chapters.push({
+            ...chapter,
+            content: chapterContent
+          });
+        }
+
+        state.chapters = chapters;
+        renderChapters(chapters);
+        generateArticleBtn.disabled = false;
+        updateStep(3);
+
+      } catch (error) {
+        chaptersError.textContent = `生成章节失败：${error.message}`;
+        chaptersError.style.display = 'block';
+        console.error('Error generating chapters:', error);
+      } finally {
+        chaptersLoading.style.display = 'none';
+        generateChaptersBtn.disabled = false;
+      }
+    }
+
+    function renderChapters(chapters) {
+      let html = '';
+
+      chapters.forEach((chapter, index) => {
+        html += `
+          <div class="chapter-item">
+            <div class="chapter-header">
+              <h3 class="chapter-title">第${index + 1}章：${chapter.title}</h3>
+              <span class="chapter-status">已完成</span>
+            </div>
+            <div class="chapter-content">${chapter.content}</div>
+          </div>
+        `;
+      });
+
+      chaptersContent.innerHTML = html;
+    }
+
+    function backToOutline() {
+      updateStep(2);
+    }
+
+    function generateArticle() {
+      // Combine all chapters into a single article
+      let articleHtml = `
+        <h2>${state.outline.title}</h2>
+        <p style="font-style: italic; margin-bottom: 40px;">${state.outline.summary}</p>
+      `;
+
+      state.chapters.forEach((chapter, index) => {
+        articleHtml += `
+          <h3>第${index + 1}章：${chapter.title}</h3>
+          <div>${chapter.content}</div>
+        `;
+      });
+
+      articleContent.innerHTML = articleHtml;
+      updateStep(4);
+    }
+
+    function backToChapters() {
+      updateStep(3);
+    }
+
+    function startNewArticle() {
+      // Reset state
+      state = {
+        topic: '',
+        requirements: '',
+        outline: [],
+        chapters: [],
+        currentStep: 1
+      };
+
+      // Reset form
+      topicInput.value = '';
+      requirementsInput.value = '';
+
+      // Reset UI
+      outlineContent.innerHTML = '';
+      chaptersContent.innerHTML = '';
+      articleContent.innerHTML = '';
+      generateChaptersBtn.disabled = true;
+      generateArticleBtn.disabled = true;
+
+      // Go back to step 1
+      updateStep(1);
+    }
+  </script>
+</body>
+</html>
